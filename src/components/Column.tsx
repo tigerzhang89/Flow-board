@@ -25,6 +25,7 @@ export default function Column({ status, label, cards, onDropCard, onEdit, onDel
     <section
       className={`column${over ? ' drag-over' : ''}`}
       data-testid={`column-${status}`}
+      data-status={status}
       onDragOver={(e) => {
         e.preventDefault()
         e.dataTransfer.dropEffect = 'move'
@@ -40,7 +41,7 @@ export default function Column({ status, label, cards, onDropCard, onEdit, onDel
       </h2>
       <div className="card-list">
         {cards.map((card) => (
-          <Card key={card.id} card={card} onEdit={onEdit} onDelete={onDelete} />
+          <Card key={card.id} card={card} onEdit={onEdit} onDelete={onDelete} onTouchDrop={onDropCard} />
         ))}
       </div>
     </section>

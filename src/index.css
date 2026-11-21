@@ -34,3 +34,8 @@ body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background:
 .modal-actions { display: flex; gap: 8px; margin-top: 6px; }
 .spacer { flex: 1; }
 .error { background:#fde2e2; color:#b42318; padding:8px 12px; border-radius:6px; margin-bottom:12px; display:flex; justify-content:space-between; }
+.card { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+@media (max-width: 900px) {
+  .board { grid-template-columns: repeat(4, 80vw); scroll-snap-type: x proximity; padding-bottom: 8px; }
+  .column { scroll-snap-align: start; }
+}

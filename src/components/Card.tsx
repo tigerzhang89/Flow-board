@@ -1,10 +1,12 @@
-import { useState } from 'react'
-import type { CardData } from '../types'
+import { useRef, useState } from 'react'
+import type { CardData, Status } from '../types'
+import { useTouchDrag } from '../hooks/useTouchDrag'
 
 interface Props {
   card: CardData
   onEdit: (card: CardData) => void
   onDelete: (id: string) => void
+  onTouchDrop: (id: string, status: Status) => void
 }
 
 function formatDate(d: string) {
@@ -17,15 +19,21 @@ function formatDate(d: string) {
   })
 }
 
-export default function Card({ card, onEdit, onDelete }: Props) {
+export default function Card({ card, onEdit, onDelete, onTouchDrop }: Props) {
   const [dragging, setDragging] = useState(false)
+  // Native HTML5 drag is mouse-only; on touch it would fight the long-press drag.
+  const [nativeDrag, setNativeDrag] = useState(true)
+  const ref = useRef<HTMLElement>(null)
+  useTouchDrag(ref, (status) => onTouchDrop(card.id, status), setDragging)
   const overdue =
     card.status !== 'done' && card.dueDate && card.dueDate < new Date().toLocaleDateString('en-CA')
 
   return (
     <article
+      ref={ref}
+      onPointerDown={(e) => setNativeDrag(e.pointerType === 'mouse')}
       className={`card${dragging ? ' dragging' : ''}`}
-      draggable
+      draggable={nativeDrag}
       onDragStart={(e) => {
         e.dataTransfer.setData('text/plain', card.id)
         e.dataTransfer.effectAllowed = 'move'
