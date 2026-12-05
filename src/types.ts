@@ -8,6 +8,7 @@ export interface CardData {
   priority: Priority
   dueDate: string // YYYY-MM-DD
   status: Status
+  position: number // sort order within a column
 }
 
 export const COLUMNS: { id: Status; label: string }[] = [

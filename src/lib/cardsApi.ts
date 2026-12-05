@@ -8,6 +8,7 @@ interface Row {
   priority: Priority
   due_date: string
   status: Status
+  position: number
 }
 
 const fromRow = (r: Row): CardData => ({
@@ -17,21 +18,24 @@ const fromRow = (r: Row): CardData => ({
   priority: r.priority,
   dueDate: r.due_date,
   status: r.status,
+  position: Number(r.position),
 })
 
-export type CardInput = Omit<CardData, 'id' | 'status'>
+const COLUMNS_SELECTED = 'id,title,assignee,priority,due_date,status,position'
+
+export type CardInput = Omit<CardData, 'id' | 'status' | 'position'>
 
 export async function fetchCards(): Promise<CardData[]> {
   const { data, error } = await supabase
     .from('cards')
-    .select('id,title,assignee,priority,due_date,status')
+    .select(COLUMNS_SELECTED)
     .order('position', { ascending: true })
     .order('created_at', { ascending: true })
   if (error) throw error
   return (data as Row[]).map(fromRow)
 }
 
-export async function createCard(input: CardInput): Promise<CardData> {
+export async function createCard(input: CardInput, status: Status): Promise<CardData> {
   const { data, error } = await supabase
     .from('cards')
     .insert({
@@ -39,9 +43,9 @@ export async function createCard(input: CardInput): Promise<CardData> {
       assignee: input.assignee,
       priority: input.priority,
       due_date: input.dueDate,
-      status: 'backlog',
+      status,
     })
-    .select('id,title,assignee,priority,due_date,status')
+    .select(COLUMNS_SELECTED)
     .single()
   if (error) throw error
   return fromRow(data as Row)
@@ -60,10 +64,10 @@ export async function updateCard(id: string, input: CardInput): Promise<void> {
   if (error) throw error
 }
 
-export async function moveCardTo(id: string, status: Status): Promise<void> {
+export async function moveCardTo(id: string, status: Status, position: number): Promise<void> {
   const { error } = await supabase
     .from('cards')
-    .update({ status, position: Date.now() })
+    .update({ status, position })
     .eq('id', id)
   if (error) throw error
 }

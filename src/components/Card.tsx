@@ -1,22 +1,14 @@
 import { useRef, useState } from 'react'
 import type { CardData, Status } from '../types'
 import { useTouchDrag } from '../hooks/useTouchDrag'
+import { dueInfo } from '../lib/dates'
+import { clearInsertion } from '../lib/dropTarget'
 
 interface Props {
   card: CardData
   onEdit: (card: CardData) => void
   onDelete: (id: string) => void
-  onTouchDrop: (id: string, status: Status) => void
-}
-
-function formatDate(d: string) {
-  if (!d) return 'No due date'
-  const [y, m, day] = d.split('-').map(Number)
-  return new Date(y, m - 1, day).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  })
+  onTouchDrop: (id: string, status: Status, beforeId: string | null) => void
 }
 
 export default function Card({ card, onEdit, onDelete, onTouchDrop }: Props) {
@@ -24,13 +16,13 @@ export default function Card({ card, onEdit, onDelete, onTouchDrop }: Props) {
   // Native HTML5 drag is mouse-only; on touch it would fight the long-press drag.
   const [nativeDrag, setNativeDrag] = useState(true)
   const ref = useRef<HTMLElement>(null)
-  useTouchDrag(ref, (status) => onTouchDrop(card.id, status), setDragging)
-  const overdue =
-    card.status !== 'done' && card.dueDate && card.dueDate < new Date().toLocaleDateString('en-CA')
+  useTouchDrag(ref, (status, beforeId) => onTouchDrop(card.id, status, beforeId), setDragging)
+  const due = dueInfo(card)
 
   return (
     <article
       ref={ref}
+      data-card-id={card.id}
       onPointerDown={(e) => setNativeDrag(e.pointerType === 'mouse')}
       className={`card${dragging ? ' dragging' : ''}`}
       draggable={nativeDrag}
@@ -39,7 +31,10 @@ export default function Card({ card, onEdit, onDelete, onTouchDrop }: Props) {
         e.dataTransfer.effectAllowed = 'move'
         setDragging(true)
       }}
-      onDragEnd={() => setDragging(false)}
+      onDragEnd={() => {
+        setDragging(false)
+        clearInsertion()
+      }}
       onClick={() => onEdit(card)}
     >
       <div className="card-top">
@@ -59,7 +54,7 @@ export default function Card({ card, onEdit, onDelete, onTouchDrop }: Props) {
         <span className={`badge ${card.priority.toLowerCase()}`}>{card.priority}</span>
         <span className="assignee">👤 {card.assignee}</span>
       </div>
-      <div className={`due${overdue ? ' overdue' : ''}`}>Due {formatDate(card.dueDate)}</div>
+      <div className={`due ${due.tone}`}>{due.label}</div>
     </article>
   )
 }
